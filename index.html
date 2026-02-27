@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>寬玥 — 工程管理儀表板</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d1117; --surface:#161b22; --surface2:#1c2330; --border:#30363d;
+  --accent:#00c896; --blue:#3b82f6; --yellow:#f59e0b; --red:#ef4444; --purple:#8b5cf6;
+  --text:#e6edf3; --text2:#8b949e;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;min-height:100vh;}
+
+/* ── HEADER ── */
+header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(13,17,23,.96);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);
+  padding:0 28px;display:flex;align-items:center;justify-content:space-between;height:64px;
+}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-mark{
+  width:40px;height:40px;
+  background:linear-gradient(135deg,#00c896,#3b82f6);
+  border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:900;color:#fff;letter-spacing:-1px;
+}
+.logo-name{font-size:20px;font-weight:900;letter-spacing:3px;}
+.logo-sub{font-size:11px;color:var(--text2);letter-spacing:1px;margin-top:1px;}
+.header-r{display:flex;align-items:center;gap:14px;}
+.live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--accent);}
+.live::before{content:'';width:7px;height:7px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+.date-chip{font-family:'DM Mono',monospace;font-size:12px;color:var(--text2);background:var(--surface);padding:5px 12px;border-radius:8px;border:1px solid var(--border);}
+
+/* ── NAV ── */
+.nav{display:flex;gap:2px;padding:0 28px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;}
+.nav-item{padding:14px 20px;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;display:flex;align-items:center;gap:7px;}
+.nav-item:hover{color:var(--text);}
+.nav-item.active{color:var(--accent);border-bottom-color:var(--accent);}
+.nav-count{background:var(--surface2);color:var(--text2);font-size:11px;padding:1px 7px;border-radius:10px;font-family:'DM Mono',monospace;}
+.nav-item.active .nav-count{background:rgba(0,200,150,.15);color:var(--accent);}
+
+/* ── MAIN ── */
+main{padding:28px;max-width:1400px;margin:0 auto;}
+.section{display:none;}
+.section.active{display:block;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ── STATS ── */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:28px;}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s;}
+.stat:hover{border-color:var(--accent);}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--hi,var(--accent));}
+.stat-label{font-size:11px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;}
+.stat-val{font-size:28px;font-weight:900;line-height:1;color:var(--hi,var(--accent));}
+.stat-sub{font-size:11px;color:var(--text2);margin-top:5px;}
+
+/* ── SEC HEAD ── */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.sec-title{font-size:16px;font-weight:700;display:flex;align-items:center;gap:8px;}
+.sec-title::before{content:'';display:block;width:3px;height:18px;background:var(--accent);border-radius:2px;}
+.badge{font-size:11px;padding:3px 10px;border-radius:6px;font-weight:500;}
+.bg{background:rgba(0,200,150,.15);color:var(--accent);}
+.bb{background:rgba(59,130,246,.15);color:var(--blue);}
+.by{background:rgba(245,158,11,.15);color:var(--yellow);}
+.br{background:rgba(239,68,68,.15);color:var(--red);}
+
+/* ── ENG TABLE ── */
+.eng-wrap{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.eng-wrap table{width:100%;border-collapse:collapse;}
+.eng-wrap th{padding:13px 18px;font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;background:var(--surface2);text-align:left;border-bottom:1px solid var(--border);}
+.eng-wrap td{padding:16px 18px;font-size:13px;border-bottom:1px solid rgba(48,54,61,.5);vertical-align:middle;}
+.eng-wrap tr:last-child td{border-bottom:none;}
+.eng-wrap tbody tr{cursor:pointer;transition:background .15s;}
+.eng-wrap tbody tr:hover td{background:rgba(0,200,150,.04);}
+
+.unit-chip{font-family:'DM Mono',monospace;font-size:13px;font-weight:600;background:var(--surface2);padding:5px 12px;border-radius:8px;border:1px solid var(--border);display:inline-block;transition:all .2s;}
+.eng-wrap tbody tr:hover .unit-chip{border-color:var(--accent);color:var(--accent);}
+
+/* 照片連結按鈕 */
+.photo-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  margin-top:6px;padding:4px 10px;
+  background:rgba(0,200,150,.1);border:1px solid rgba(0,200,150,.3);
+  border-radius:6px;color:var(--accent);font-size:11px;font-weight:600;
+  cursor:pointer;text-decoration:none;transition:all .2s;
+}
+.photo-btn:hover{background:rgba(0,200,150,.2);border-color:var(--accent);}
+.photo-btn-missing{
+  display:inline-flex;align-items:center;gap:6px;
+  margin-top:6px;padding:4px 10px;
+  background:rgba(100,100,100,.1);border:1px dashed var(--border);
+  border-radius:6px;color:var(--text2);font-size:11px;
+  cursor:default;
+}
+
+.prog-row{display:flex;align-items:center;gap:10px;}
+.prog-bg{flex:1;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+.prog-pct{font-family:'DM Mono',monospace;font-size:12px;font-weight:600;min-width:36px;text-align:right;}
+.tag{display:inline-block;font-size:11px;padding:3px 9px;border-radius:5px;margin:2px;font-weight:500;}
+.dl{font-family:'DM Mono',monospace;font-size:12px;color:var(--text2);}
+
+/* ── 相簿設定說明框 ── */
+.album-guide{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:24px 28px;margin-bottom:28px;
+}
+.album-guide-title{font-size:14px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;color:var(--accent);}
+.album-list{display:flex;flex-direction:column;gap:10px;}
+.album-row{
+  display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:center;
+  padding:12px 16px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);
+}
+.album-unit{font-family:'DM Mono',monospace;font-size:13px;font-weight:700;color:var(--accent);}
+.album-input{
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  padding:8px 12px;color:var(--text);font-size:12px;font-family:'DM Mono',monospace;
+  width:100%;transition:border-color .2s;outline:none;
+}
+.album-input:focus{border-color:var(--accent);}
+.album-input::placeholder{color:var(--text2);}
+.save-btn{
+  padding:8px 16px;background:var(--accent);color:#0d1117;
+  border:none;border-radius:8px;font-size:12px;font-weight:700;
+  cursor:pointer;white-space:nowrap;transition:opacity .2s;
+}
+.save-btn:hover{opacity:.85;}
+.save-all-btn{
+  width:100%;margin-top:14px;padding:10px;
+  background:linear-gradient(90deg,var(--accent),var(--blue));
+  color:#0d1117;border:none;border-radius:10px;
+  font-size:13px;font-weight:700;cursor:pointer;transition:opacity .2s;
+}
+.save-all-btn:hover{opacity:.85;}
+.guide-note{font-size:12px;color:var(--text2);margin-top:14px;line-height:1.8;}
+.guide-step{display:flex;gap:8px;align-items:flex-start;margin-bottom:6px;}
+.step-num{background:var(--accent);color:#0d1117;font-size:11px;font-weight:700;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+
+/* ── SALES ── */
+.sales-filter{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+.f-btn{padding:6px 14px;font-size:12px;font-weight:500;border:1px solid var(--border);border-radius:20px;background:transparent;color:var(--text2);cursor:pointer;transition:all .2s;}
+.f-btn:hover,.f-btn.on{background:rgba(0,200,150,.1);border-color:var(--accent);color:var(--accent);}
+.sales-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:10px;display:grid;grid-template-columns:1fr auto;gap:12px;transition:border-color .2s;}
+.sales-card[data-sp="張瀞心"]{border-left:3px solid var(--blue);}
+.sales-card[data-sp="鍾靜芝"]{border-left:3px solid #10b981;}
+.sales-card[data-sp="陳宣甯"]{border-left:3px solid var(--purple);}
+.s-company{font-size:14px;font-weight:700;margin-bottom:4px;}
+.s-contact{font-size:12px;color:var(--text2);}
+.s-tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center;}
+.s-right{text-align:right;}
+.s-person{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;display:inline-block;margin-bottom:6px;}
+.sp0{background:rgba(59,130,246,.15);color:var(--blue);}
+.sp1{background:rgba(16,185,129,.15);color:#10b981;}
+.sp2{background:rgba(139,92,246,.15);color:var(--purple);}
+.s-amount{font-family:'DM Mono',monospace;font-size:17px;font-weight:700;color:var(--accent);}
+
+/* ── WEEKLY ── */
+.wk-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:14px;overflow:hidden;}
+.wk-head{padding:15px 22px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;cursor:pointer;}
+.wk-title{font-size:14px;font-weight:700;}
+.wk-date{font-size:12px;color:var(--text2);font-family:'DM Mono',monospace;}
+.wk-body{padding:18px 22px;}
+.wk-labels{display:grid;grid-template-columns:100px 80px 1fr 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:11px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+.wk-cols{display:grid;grid-template-columns:100px 80px 1fr 1fr;gap:12px;padding:10px 0;border-bottom:1px solid rgba(48,54,61,.4);font-size:13px;align-items:center;}
+.wk-cols:last-child{border-bottom:none;}
+
+/* ── 說明頁 ── */
+.how-section{max-width:680px;}
+.how-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px 28px;margin-bottom:16px;}
+.how-title{font-size:15px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+.how-step{display:flex;gap:14px;margin-bottom:16px;align-items:flex-start;}
+.how-step:last-child{margin-bottom:0;}
+.step-circle{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--blue));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#0d1117;flex-shrink:0;}
+.step-body{}
+.step-title{font-size:13px;font-weight:700;margin-bottom:4px;}
+.step-desc{font-size:12px;color:var(--text2);line-height:1.7;}
+.step-code{font-family:'DM Mono',monospace;font-size:11px;background:var(--surface2);padding:2px 7px;border-radius:4px;color:var(--accent);}
+
+@media(max-width:768px){
+  main{padding:16px;}
+  .stats{grid-template-columns:repeat(2,1fr);}
+  .eng-wrap{overflow-x:auto;}
+  .album-row{grid-template-columns:80px 1fr;grid-template-rows:auto auto;}
+  .album-row .save-btn{grid-column:1/-1;}
+  .wk-cols,.wk-labels{grid-template-columns:80px 60px 1fr;}
+  .wk-cols>:last-child,.wk-labels>:last-child{display:none;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">寬</div>
+    <div>
+      <div class="logo-name">寬　玥</div>
+      
+    </div>
+  </div>
+  <div class="header-r">
+    <div class="live">即時更新</div>
+    <div class="date-chip" id="todayDate"></div>
+  </div>
+</header>
+
+<nav class="nav">
+  <div class="nav-item active" onclick="switchTab('eng',this)">🏠 工程進度 <span class="nav-count">8</span></div>
+  <div class="nav-item" onclick="switchTab('sales',this)">👥 業務客戶 <span class="nav-count">8</span></div>
+  <div class="nav-item" onclick="switchTab('weekly',this)">📋 週報記錄 <span class="nav-count">4</span></div>
+</nav>
+
+<main>
+
+<!-- ══ 工程進度 ══ -->
+<section id="eng" class="section active">
+  <div class="stats">
+    <div class="stat" style="--hi:#00c896"><div class="stat-label">施工中戶數</div><div class="stat-val">8</div><div class="stat-sub">共 8 個工地</div></div>
+    <div class="stat" style="--hi:#f59e0b"><div class="stat-label">本月完工</div><div class="stat-val">2</div><div class="stat-sub">百玥A2-16F・木俞C3-13F</div></div>
+    <div class="stat" style="--hi:#3b82f6"><div class="stat-label">平均進度</div><div class="stat-val">48%</div><div class="stat-sub">8戶平均</div></div>
+
+  </div>
+
+  <div class="sec-head">
+    <div class="sec-title">各戶號施工狀態</div>
+    <span class="badge bb">2025年 第1週</span>
+  </div>
+
+  <div class="eng-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>戶號</th>
+          <th>進場日</th>
+          <th>當前進度</th>
+          <th>本週工程內容</th>
+          <th>完工期限</th>
+          <th>狀態</th>
+        </tr>
+      </thead>
+      <tbody><tr>
+          <td>
+            <div class="unit-chip">百玥A2-16F</div>
+            <a id="btn-百玥A2-16F" class="photo-btn-missing" href="#" target="_blank" onclick="return handlePhotoClick('百玥A2-16F',event)">
+              📷 查看施工照片
+            </a>
+          </td>
+          <td class="dl">9/30</td>
+          <td>
+            <div class="prog-row">
+              <div class="prog-bg"><div class="prog-fill" data-w="90" style="width:0%;background:linear-gradient(90deg,#00c896,#00e5b0)"></div></div>
+              <span class="prog-pct" style="color:#00c896">90%</span>
+            </div>
+          </td>
+          <td>
+            <span class="tag" style="background:rgba(0,200,150,.12);color:#00c896">油漆收尾</span>
+            <span class="tag" style="background:rgba(0,200,150,.12);color:#00c896">石材裝設</span>
+            <span class="tag" style="background:rgba(0,200,150,.12);color:#00c896">水電安裝</span>
+          </td>
+          <td><span class="dl">3月底</span></td>
+          <td><span class="badge bg">收尾中</span></td>
+        </tr>
+        
+<tr>
+          <td>
+            <div class="unit-chip">百玥A3-06F</div>
+            <a id="btn-百玥A3-06F" class="photo-btn-missing" href="#" target="_blank" onclick="return handlePhotoClick('百玥A3-06F',event)">
+              📷 查看施工照片
+            </a>
+          </td>
+          <td class="dl">1/24</td>
+          <td>
+            <div class="prog-row">
+              <div class="prog-bg"><div class="prog-fill" data-w="30" style="width:0%;background:linear-gradient(90deg,#ef4444,#f87171)"></div></div>
+              <span class="prog-pct" style="color:#ef4444">30%</span>
+            </div>
+          </td>
+          <td>
+            <span class="tag" style="background:rgba(239,68,68,.12);color:#ef4444">隔間配置</span>
+            <span class="tag" style="background:rgba(239,68,68,.12);color:#ef4444">水電配置</span>
+            <span class="tag" style="background:rgba(239,68,68,.12);color:#ef4444">冷氣配置</span>
+          </td>
+          <td><span class="dl">6月底</span></td>
+          <td><span class="badge br">初期</span></td>
+        </tr>
+      
+<tr>
+          <td>
+            <div class="unit-chip">百玥A3-14F</div>
+            <a id="btn-百玥A3-14F" class="photo-btn-missing" href="#" target="_blank" onclick="return handlePhotoClick('百玥A3-14F',event)">
+              📷 查看施工照片
+            </a>
+          </td>
+          <td class="dl">1/24</td>
+          <td>
+            <div class="prog-row">
+              <div class="prog-bg"><div class="prog-fill" data-w="30" style="width:0%;background:linear-gradient(90deg,#ef4444,#f87171)"></div></div>
+              <span class="prog-pct" style="color:#ef4444">30%</span>
+            </div>
+          </td>
+          <td>
+            <span class="tag" style="background:rgba(239,68,68,.12);color:#ef4444">隔間配置</span>
+            <span class="tag" style="background:rgba(239,68,68,.12);color:#ef4444">水電配置</span>
+            <span class="tag" style="background:rgba(239,68,68,.12);color:#ef4444">冷氣配置</span>
+          </td>
+          <td><span class="dl">6月底</span></td>
+          <td><span class="badge br">初期</span></td>
+        </tr>
+        
+<tr>
+          <td>
+            <div class="unit-chip">百玥A3-17F</div>
+            <a id="btn-百玥A3-17F" class="photo-btn-missing" href="#" target="_blank" onclick="return handlePhotoClick('百玥A3-17F',event)">
+              📷 查看施工照片
+            </a>
+          </td>
+          <td class="dl">12/1</td>
+          <td>
+            <div class="prog-row">
+              <div class="prog-bg"><div class="prog-fill" data-w="50" style="width:0%;background:linear-gradient(90deg,#f59e0b,#fbbf24)"></div></div>
+              <span class="prog-pct" style="color:#f59e0b">50%</span>
+            </div>
+          </td>
+          <td>
+            <span class="tag" style="background:rgba(245,158,11,.12);color:#f59e0b">木作施作</span>
+            <span class="tag" style="background:rgba(245,158,11,.12);color:#f59e0b">水電施作</span>
+            <span class="tag" style="background:rgba(245,158,11,.12);color:#f59e0b">磁磚貼覆</span>
+          </td>
+          <td><span class="dl">5月底</span></td>
+          <td><span class="badge by">進行中</span></td>
+        </tr>
+        
+<tr>
+          <td>
+            <div class="unit-chip">百玥C5-13F</div>
+            <a id="btn-百玥C5-13F" class="photo-btn-missing" href="#" target="_blank" onclick="return handlePhotoClick('百玥C5-13F',event)">
+              📷 查看施工照片
+            </a>
+          </td>
+          <td class="dl">11/7</td>
+          <td>
+            <div class="prog-row">
+              <div class="prog-bg"><div class="prog-fill" data-w="80" style="width:0%;background:linear-gradient(90deg,#3b82f6,#60a5fa)"></div></div>
+              <span class="prog-pct" style="color:#3b82f6">80%</span>
+            </div>
+          </td>
+          <td>
+            <span class="tag" style="background:rgba(59,130,246,.12);color:#3b82f6">木作收尾</span>
+            <span class="tag" style="background:rgba(59,130,246,.12);color:#3b82f6">油漆進場</span>
+          </td>
+          <td><span class="dl">4月底</span></td>
+          <td><span class="badge bb">進行中</span></td>
+        </tr>
+  
+        <tr>
+          <td>
+            <div class="unit-chip">元衡A2-08F</div>
+            <a id="btn-元衡A2-08F" class="photo-btn-missing" href="#" target="_blank" onclick="return handlePhotoClick('元衡A2-08F',event)">
+              📷 查看施工照片
+            </a>
+          </td>
+          <td class="dl">—</td>
+          <td>
+            <div class="prog-row">
+              <div class="prog-bg"><div class="prog-fill" data-w="5" style="width:0%;background:linear-gradient(90deg,#ef4444,#f87171)"></div></div>
+              <span class="prog-pct" style="color:#ef4444">5%</span>
+            </div>
+          </td>
+          <td>
+            <span class="tag" style="background:rgba(239,68,68,.12);color:#ef4444">拆除</span>
+          </td>
+          <td><span class="dl">未定</span></td>
+          <td><span class="badge br">初期</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="unit-chip">元衡A5-15F</div>
+            <a id="btn-元衡A5-15F" class="photo-btn-missing" href="#" target="_blank" onclick="return handlePhotoClick('元衡A5-15F',event)">
+              📷 查看施工照片
+            </a>
+          </td>
+          <td class="dl">—</td>
+          <td>
+            <div class="prog-row">
+              <div class="prog-bg"><div class="prog-fill" data-w="15" style="width:0%;background:linear-gradient(90deg,#ef4444,#f87171)"></div></div>
+              <span class="prog-pct" style="color:#ef4444">15%</span>
+            </div>
+          </td>
+          <td>
+            <span class="tag" style="background:rgba(239,68,68,.12);color:#ef4444">泥作</span>
+          </td>
+          <td><span class="dl">6月底</span></td>
+          <td><span class="badge br">初期</span></td>
+        </tr>
+        <tr>
+          <td>
+            <div class="unit-chip">木俞C3-13F</div>
+            <a id="btn-木俞C3-13F" class="photo-btn-missing" href="#" target="_blank" onclick="return handlePhotoClick('木俞C3-13F',event)">
+              📷 查看施工照片
+            </a>
+          </td>
+          <td class="dl">—</td>
+          <td>
+            <div class="prog-row">
+              <div class="prog-bg"><div class="prog-fill" data-w="80" style="width:0%;background:linear-gradient(90deg,#3b82f6,#60a5fa)"></div></div>
+              <span class="prog-pct" style="color:#3b82f6">80%</span>
+            </div>
+          </td>
+          <td>
+            <span class="tag" style="background:rgba(59,130,246,.12);color:#3b82f6">木工</span>
+          </td>
+          <td><span class="dl">3月底</span></td>
+          <td><span class="badge bb">進行中</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 相簿連結設定區 -->
+  <div style="margin-top:28px;">
+    <div class="sec-head">
+      <div class="sec-title">📷 Google 相簿連結設定</div>
+      <span class="badge by">只有你看得到這個區塊</span>
+    </div>
+    <div class="album-guide">
+      <div class="album-guide-title">🔗 填入各戶號的 Google 相簿分享連結</div>
+      <div class="album-list">
+        <div class="album-row">
+          <div class="album-unit">百玥A2-16F</div>
+          <input class="album-input" id="url-百玥A2-16F" placeholder="貼上 Google 相簿連結  https://photos.app.goo.gl/..." />
+          <button class="save-btn" onclick="saveUrl('百玥A2-16F')">儲存</button>
+        </div>
+        <div class="album-row">
+          <div class="album-unit">百玥A3-06F</div>
+          <input class="album-input" id="url-百玥A3-06F" placeholder="貼上 Google 相簿連結  https://photos.app.goo.gl/..." />
+          <button class="save-btn" onclick="saveUrl('百玥A3-06F')">儲存</button>
+        </div>
+        <div class="album-row">
+          <div class="album-unit">百玥A3-14F</div>
+          <input class="album-input" id="url-百玥A3-14F" placeholder="貼上 Google 相簿連結  https://photos.app.goo.gl/..." />
+          <button class="save-btn" onclick="saveUrl('百玥A3-14F')">儲存</button>
+        </div>
+        <div class="album-row">
+          <div class="album-unit">百玥A3-17F</div>
+          <input class="album-input" id="url-百玥A3-17F" placeholder="貼上 Google 相簿連結  https://photos.app.goo.gl/..." />
+          <button class="save-btn" onclick="saveUrl('百玥A3-17F')">儲存</button>
+        </div>
+        <div class="album-row">
+          <div class="album-unit">百玥C5-13F</div>
+          <input class="album-input" id="url-百玥C5-13F" placeholder="貼上 Google 相簿連結  https://photos.app.goo.gl/..." />
+          <button class="save-btn" onclick="saveUrl('百玥C5-13F')">儲存</button>
+        </div>
+        <div class="album-row">
+          <div class="album-unit">元衡A2-08F</div>
+          <input class="album-input" id="url-元衡A2-08F" placeholder="貼上 Google 相簿連結  https://photos.app.goo.gl/..." />
+          <button class="save-btn" onclick="saveUrl('元衡A2-08F')">儲存</button>
+        </div>
+        <div class="album-row">
+          <div class="album-unit">元衡A5-15F</div>
+          <input class="album-input" id="url-元衡A5-15F" placeholder="貼上 Google 相簿連結  https://photos.app.goo.gl/..." />
+          <button class="save-btn" onclick="saveUrl('元衡A5-15F')">儲存</button>
+        </div>
+        <div class="album-row">
+          <div class="album-unit">木俞C3-13F</div>
+          <input class="album-input" id="url-木俞C3-13F" placeholder="貼上 Google 相簿連結  https://photos.app.goo.gl/..." />
+          <button class="save-btn" onclick="saveUrl('木俞C3-13F')">儲存</button>
+        </div>
+      </div>
+      <button class="save-all-btn" onclick="saveAll()">✅ 全部儲存</button>
+      <div class="guide-note">
+        <div class="guide-step"><div class="step-num">1</div><div>開啟 Google 相簿 → 點選相簿 → 右上角「分享」→ 建立連結 → 複製</div></div>
+        <div class="guide-step"><div class="step-num">2</div><div>把連結貼到上方對應欄位 → 按「儲存」</div></div>
+        <div class="guide-step"><div class="step-num">3</div><div>儲存後「查看施工照片」按鈕會變成綠色，主管點擊就會跳到相簿</div></div>
+        <div class="guide-step"><div class="step-num">4</div><div>每次上傳新照片到相簿，主管不需要任何操作，下次點進去就會看到最新的</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 業務客戶 ══ -->
+<section id="sales" class="section">
+  <div class="stats">
+    <div class="stat" style="--hi:#00c896"><div class="stat-label">有望客戶</div><div class="stat-val" id="totalClients">—</div><div class="stat-sub">追蹤中</div></div>
+    <div class="stat" style="--hi:#3b82f6"><div class="stat-label">報價／議價中</div><div class="stat-val" id="hotClients">—</div><div class="stat-sub">高優先跟進</div></div>
+    <div class="stat" style="--hi:#f59e0b"><div class="stat-label">資料來源</div><div class="stat-val" style="font-size:14px;padding-top:4px">試算表</div><div class="stat-sub">業務填寫自動更新</div></div>
+    <div class="stat" style="--hi:#8b5cf6"><div class="stat-label">最後更新</div><div class="stat-val" style="font-size:13px;padding-top:4px" id="lastUpdate">即時</div><div class="stat-sub">業務填表即顯示</div></div>
+  </div>
+
+  <div class="sec-head">
+    <div class="sec-title">有望客戶追蹤</div>
+    <a href="https://docs.google.com/spreadsheets/d/1aL0J-F45qjHu_UVh3-D0bo9MR9HZTinGJXq7X5QEfrs/edit" target="_blank" class="badge bb" style="text-decoration:none;cursor:pointer">📊 開啟試算表編輯</a>
+  </div>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;">
+    <div style="padding:12px 18px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-size:12px;color:var(--text2);display:flex;align-items:center;gap:8px;">
+        <span style="width:8px;height:8px;background:var(--accent);border-radius:50%;display:inline-block;animation:pulse 2s infinite"></span>
+        業務填寫表單後，資料即時顯示於下方
+      </div>
+      <button onclick="document.getElementById('salesFrame').src=document.getElementById('salesFrame').src" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--text2);font-size:11px;padding:4px 10px;cursor:pointer;">
+        🔄 重新整理
+      </button>
+    </div>
+    <iframe
+      id="salesFrame"
+      src="https://docs.google.com/spreadsheets/d/e/2PACX-1vQY7CHyh32_HoAh2pjFWYErq8mYpf7aaW3AO8I6-9TdfiEyMtiNYnQDfMGJxEJdU1UsN_fFh1Vd32Fj/pubhtml?widget=true&headers=false"
+      style="width:100%;height:600px;border:none;background:white;"
+      frameborder="0"
+    ></iframe>
+  </div>
+
+  <div style="margin-top:14px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-size:12px;color:var(--text2);line-height:1.8;">
+    📌 <strong style="color:var(--text)">使用說明：</strong>
+    業務透過 Google 表單填寫客戶資料後，資料自動出現在上方表格。
+    若看到空白表格，表示業務尚未填寫任何資料。
+    點「🔄 重新整理」可載入最新資料。
+  </div>
+</section>
+
+<!-- ══ 週報 ══ -->
+<section id="weekly" class="section">
+  <div class="sec-head"><div class="sec-title">工程進度週報</div><span class="badge bg">3月 — 最新4週</span></div>
+  <div class="wk-card">
+    <div class="wk-head" onclick="toggleWk(this)">
+      <div><div class="wk-title">第 1 週　<span class="badge bg" style="font-size:10px">最新</span></div><div class="wk-date">3月3日 ～ 3月9日</div></div>
+      <span style="color:var(--text2);font-size:18px">▾</span>
+    </div>
+    <div class="wk-body">
+      <div class="wk-labels"><div>戶號</div><div>進度</div><div>本週完成</div><div>下週計畫</div></div>
+      <div class="wk-cols"><span class="unit-chip" style="font-size:12px">百玥A2-16F</span><span style="color:#00c896;font-weight:700;font-family:'DM Mono',monospace">90%</span><span style="color:var(--text2);font-size:12px">油漆收尾、石材裝設</span><span style="color:var(--text2);font-size:12px">完工收尾確認</span></div>
+      <div class="wk-cols"><span class="unit-chip" style="font-size:12px">百玥C5-13F</span><span style="color:#3b82f6;font-weight:700;font-family:'DM Mono',monospace">80%</span><span style="color:var(--text2);font-size:12px">木作收尾、油漆進場</span><span style="color:var(--text2);font-size:12px">油漆收尾、細部檢查</span></div>
+      <div class="wk-cols"><span class="unit-chip" style="font-size:12px">百玥A3-17F</span><span style="color:#f59e0b;font-weight:700;font-family:'DM Mono',monospace">50%</span><span style="color:var(--text2);font-size:12px">木作施作、磁磚貼覆</span><span style="color:var(--text2);font-size:12px">繼續木作、磁磚施工</span></div>
+      <div class="wk-cols"><span class="unit-chip" style="font-size:12px">百玥A3-14F</span><span style="color:#ef4444;font-weight:700;font-family:'DM Mono',monospace">30%</span><span style="color:var(--text2);font-size:12px">隔間、水電、冷氣配置</span><span style="color:var(--text2);font-size:12px">水電配置持續進行</span></div>
+      <div class="wk-cols"><span class="unit-chip" style="font-size:12px">百玥A3-06F</span><span style="color:#ef4444;font-weight:700;font-family:'DM Mono',monospace">30%</span><span style="color:var(--text2);font-size:12px">隔間、水電、冷氣配置</span><span style="color:var(--text2);font-size:12px">水電配置持續進行</span></div>
+      <div style="margin-top:14px;padding:13px 16px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);font-size:13px;color:var(--text2)">
+        <span style="color:var(--text2);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:5px">整體狀況</span>
+        百玥A2-16F 進入最終收尾，預計如期3月底完工。其餘各戶進度正常推進中。
+      </div>
+    </div>
+  </div>
+  <div class="wk-card"><div class="wk-head" onclick="toggleWk(this)"><div><div class="wk-title">第 2 週</div><div class="wk-date">3月10日 ～ 3月16日</div></div><span style="color:var(--text2);font-size:18px">▸</span></div></div>
+  <div class="wk-card"><div class="wk-head" onclick="toggleWk(this)"><div><div class="wk-title">第 3 週</div><div class="wk-date">3月17日 ～ 3月23日</div></div><span style="color:var(--text2);font-size:18px">▸</span></div></div>
+  <div class="wk-card"><div class="wk-head" onclick="toggleWk(this)"><div><div class="wk-title">第 4 週</div><div class="wk-date">3月24日 ～ 3月30日</div></div><span style="color:var(--text2);font-size:18px">▸</span></div></div>
+  <p style="text-align:center;color:var(--text2);font-size:13px;padding:20px">第 2～4 週資料待更新</p>
+</section>
+
+
+
+</main>
+
+<script>
+// ── 日期 ──
+const d = new Date();
+document.getElementById('todayDate').textContent =
+  `${d.getFullYear()} / ${String(d.getMonth()+1).padStart(2,'0')} / ${String(d.getDate()).padStart(2,'0')}`;
+
+// ── 相簿連結（從 localStorage 讀取）──
+const UNITS = ['百玥A2-16F','百玥A3-06F','百玥A3-14F','百玥A3-17F','百玥C5-13F','元衡A2-08F','元衡A5-15F','木俞C3-13F'];
+
+function loadUrls() {
+  UNITS.forEach(u => {
+    const url = localStorage.getItem('album_' + u);
+    if (url) {
+      document.getElementById('url-' + u).value = url;
+      applyUrl(u, url);
+    }
+  });
+}
+
+function applyUrl(u, url) {
+  const btn = document.getElementById('btn-' + u);
+  if (!btn) return;
+  if (url && url.startsWith('http')) {
+    btn.className = 'photo-btn';
+    btn.href = url;
+  } else {
+    btn.className = 'photo-btn-missing';
+    btn.href = '#';
+  }
+}
+
+function saveUrl(u) {
+  const url = document.getElementById('url-' + u).value.trim();
+  localStorage.setItem('album_' + u, url);
+  applyUrl(u, url);
+  const btn = document.querySelector(`[onclick="saveUrl('${u}')"]`);
+  btn.textContent = '✅ 已儲存';
+  setTimeout(() => btn.textContent = '儲存', 1500);
+}
+
+function saveAll() {
+  UNITS.forEach(saveUrl);
+}
+
+function handlePhotoClick(u, e) {
+  const url = localStorage.getItem('album_' + u);
+  if (!url || !url.startsWith('http')) {
+    e.preventDefault();
+    alert(`尚未設定 ${u.replace('-',' ')} 的相簿連結\n請在下方「Google 相簿連結設定」填入連結`);
+    return false;
+  }
+  return true;
+}
+
+// ── 進度條動畫 ──
+window.addEventListener('load', () => {
+  loadUrls();
+  setTimeout(() => {
+    document.querySelectorAll('.prog-fill').forEach(b => {
+      b.style.width = b.dataset.w + '%';
+    });
+  }, 400);
+});
+
+// ── Tab ──
+function switchTab(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+
+// ── 業務篩選 ──
+function fSales(val, btn) {
+  document.querySelectorAll('.f-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelectorAll('.sales-card').forEach(c => {
+    c.style.display = val==='all' ? '' : val==='高' ? (c.dataset.r==='高'?'':'none') : (c.dataset.sp===val?'':'none');
+  });
+}
+
+// ── 週報展開 ──
+function toggleWk(head) {
+  const body = head.nextElementSibling;
+  const arrow = head.querySelector('span:last-child');
+  if (!body || !body.classList.contains('wk-body')) return;
+  const open = body.style.display !== 'none' && body.style.display !== '';
+  body.style.display = open ? 'none' : 'block';
+  arrow.textContent = open ? '▸' : '▾';
+}
+</script>
+</body>
+</html>
